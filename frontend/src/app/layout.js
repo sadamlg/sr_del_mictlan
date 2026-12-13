@@ -8,10 +8,12 @@ import { CartProvider } from '../components/cart/cart-provider.js';
 import { resolveAccountRequestUrl } from '../lib/account-api.js';
 import CartDrawer from '../components/cart/cart-drawer.js';
 import { mediaOrigin } from '../lib/media-url.js';
+import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from '../lib/site-metadata.js';
 
 export const metadata = {
-  title: 'Señor del Mictlán | Destilados para compartir',
-  description: 'Un espacio para descubrir la colección de Señor del Mictlán.',
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
 };
 
 export default function RootLayout({ children }) {
