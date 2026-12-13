@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { cacheLife, io } from 'next/cache';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../lib/site-metadata.js';
 import { mediaObjectUrl, mediaOrigin, mediaRenditionSrcSet } from '../lib/media-url.js';
 import SiteHeader from '../components/header/header';
 import AgeGate from '../components/age-gate/age-gate';
@@ -23,6 +24,25 @@ import LandingRitual from '../components/landing/landing-ritual';
 import LandingFaq from '../components/landing/faq/landing-faq';
 import LandingVisitorCounter from '../components/landing/landing-visitor-counter';
 import LandingFooter from '../components/landing/landing-footer';
+
+export const metadata = {
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'es_MX',
+    url: '/',
+    siteName: SITE_TITLE,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: 'summary',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+};
 
 async function getCachedCatalog(apiUrl) {
   'use cache';
