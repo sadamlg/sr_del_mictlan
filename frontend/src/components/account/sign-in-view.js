@@ -99,18 +99,18 @@ export default function SignInView({ continueToCheckout = false }) {
         <TurnstileWidget action="account_login" onToken={onToken} resetKey={challenge} />
         <AccountButton busy={busy} disabled={!token}>Entrar a mi cuenta</AccountButton>
       </form>
-      <div className="sign-in-register mt-8 border-t border-mictlan-sand/10 pt-5">
-        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center">
-          <div>
-            <p className="font-display text-sm leading-snug sm:text-base text-mictlan-ivory">¿Aún no tienes cuenta?</p>
-          </div>
-          <Link
-            href={continueToCheckout ? '/cuenta/registro?continuar=checkout' : '/cuenta/registro'}
-            className="inline-flex min-h-9 shrink-0 items-center justify-center border border-mictlan-teal/30 px-3 py-1.5 font-ui text-[0.6875rem] sm:text-xs font-medium tracking-wide text-mictlan-sage-muted transition-colors hover:border-mictlan-teal/60 hover:text-mictlan-teal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mictlan-teal"
-          >
-            Crear una cuenta
-          </Link>
+      <div className="sign-in-register mt-6 space-y-4">
+        <div className="flex items-center gap-3 text-xs text-mictlan-sage-muted">
+          <span className="h-px flex-1 bg-mictlan-sand/25" aria-hidden="true" />
+          <span>o</span>
+          <span className="h-px flex-1 bg-mictlan-sand/25" aria-hidden="true" />
         </div>
+        <Link
+          href={continueToCheckout ? '/cuenta/registro?continuar=checkout' : '/cuenta/registro'}
+          className="inline-flex min-h-12 w-full items-center justify-center border border-mictlan-teal/35 bg-transparent px-5 py-3 font-ui text-xs font-semibold uppercase tracking-[0.16em] text-mictlan-sage transition-colors hover:border-mictlan-teal/60 hover:bg-mictlan-teal/10 hover:text-mictlan-teal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mictlan-teal"
+        >
+          Crear cuenta
+        </Link>
       </div>
     </AccountCard>
   );
