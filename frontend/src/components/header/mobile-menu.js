@@ -4,6 +4,9 @@ import { navigationItems } from './navigation';
 import { getMenuToggleProps, getMobileNavigationProps } from './behavior';
 import AccountMenu from '../account/account-menu.js';
 import FacebookLink from '../social/facebook-link';
+import WhatsAppLink from '../social/whatsapp-link.js';
+
+const mobileSocialLinkClassName = 'flex h-[48.45px] items-center gap-2 pl-[30px] font-display uppercase tracking-[0.025em] text-mictlan-sage no-underline transition-colors duration-150 ease-out hover:text-mictlan-teal focus-visible:text-mictlan-teal';
 
 export function MobileMenuToggle({ isOpen, onToggle }) {
   return (
@@ -60,7 +63,8 @@ export default function MobileMenu({ isOpen, onClose, onNavigationSelect, active
               <AccountMenu mobile onNavigate={onClose} />
             </div>
             <div className="mt-[10px] border-t border-mictlan-bone/30" />
-            <FacebookLink className="mb-[60px] mt-4 flex h-[48.45px] items-center gap-2 pl-[30px] font-display uppercase tracking-[0.025em] text-mictlan-sage no-underline transition-colors duration-150 ease-out hover:text-mictlan-teal focus-visible:text-mictlan-teal">Facebook</FacebookLink>
+            <WhatsAppLink className={`${mobileSocialLinkClassName} mt-4`}>WhatsApp</WhatsAppLink>
+            <FacebookLink className={`${mobileSocialLinkClassName} mb-[60px]`}>Facebook</FacebookLink>
           </div>
         </div>
       </div>
