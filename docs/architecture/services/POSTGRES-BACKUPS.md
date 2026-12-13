@@ -31,9 +31,9 @@ El job requiere `DATABASE_URL`, `BACKUP_ENVIRONMENT`, `BACKUP_AGE_RECIPIENT`, `R
 
 ## Costos y límites operativos
 
-- Railway Cron está disponible en el plan Hobby según la [página de planes](https://railway.com/pricing); el job consume recursos de ejecución y la transferencia hacia R2 cuenta en el egreso de Railway. Esta estrategia evita depender exclusivamente de los backups nativos, pero no garantiza costo cero.
+- Railway Cron está disponible en el plan Hobby según la [página de planes](https://railway.com/pricing); el job consume recursos de ejecución y la transferencia hacia R2 cuenta como egress de Railway, facturado a $0.05/GB dentro del uso del plan. El crédito incluido de Hobby es $5 por ciclo; el límite duro de consumo se mantiene en $20 como reserva para tráfico y apaga los servicios al alcanzarse. Esta estrategia evita depender exclusivamente de los backups nativos, pero no garantiza costo cero en Railway.
 - El tráfico entre servicios de una red privada Railway no se factura como egress público; al guardar el dump en R2 sí hay transferencia saliente desde Railway.
-- R2 Standard incluye cuotas de almacenamiento y operaciones; el almacenamiento que excede la cuota puede tener costo. La salida de datos desde R2 no tiene costo según la [tabla de precios de R2](https://developers.cloudflare.com/r2/pricing/).
+- El nivel gratuito de R2 Standard incluye 10 GB-mes, 1 millón de operaciones Clase A y 10 millones de operaciones Clase B por mes; la salida de datos desde R2 no tiene costo según la [tabla de precios de R2](https://developers.cloudflare.com/r2/pricing/). El almacenamiento u operaciones que superen las cuotas pueden tener costo. Comprueba el uso combinado de los buckets de medios y respaldo antes de activarlo.
 - Medir el tamaño comprimido de un dump real antes de estimar el costo. Para 30 días, estimar aproximadamente suma de tamaños retenidos más operaciones; no asumir que el límite gratuito cubre la base completa.
 - Revisar las cuotas, alertas, cargos y costo de almacenamiento de Railway y Cloudflare antes de habilitar cada entorno.
 

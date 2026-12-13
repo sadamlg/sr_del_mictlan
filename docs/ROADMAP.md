@@ -14,9 +14,9 @@ El alcance aprobado está en [MVP_SCOPE.md](MVP_SCOPE.md), las decisiones transv
 | 05 · Carritos | Carrito de invitado y cuenta | Completada |
 | 06 · Checkout y pedidos | Pagos Stripe y órdenes confirmadas por webhook | Completada |
 | 07 · Correo y PDF | Worker y mensajes transaccionales | Implementación local completada; integración externa validada en fase 08 |
-| 08 · Staging | Despliegue e integración de proveedores | Completada; Railway Staging activo |
+| 08 · Staging | Despliegue e integración de proveedores | Completada; entorno retirado, base y volumen eliminados |
 | 09 · Validación previa a Producción | Validación técnica de Staging | Completada con excepción de LCP |
-| 10 · Producción | Preparación operativa y salida autorizada | Planeada |
+| 10 · Producción | Preparación operativa y salida autorizada | En preparación |
 
 ## Secuencia
 
@@ -67,8 +67,8 @@ flowchart LR
 
 ### 08. Staging — completada
 
-- Railway integra PostgreSQL, Backend, Worker y Frontend con los proveedores externos. En Staging aceptamos registro, correo, Turnstile, sesión, recuperación de contraseña y compra de prueba con Stripe; no se procesan pagos reales. La [guía de Railway](architecture/services/RAILWAY.md) contiene el procedimiento de despliegue.
-- `srmictlan.com` conecta el dominio al Frontend de Staging y no representa Production. Antes de validar, confirmamos que el dominio y el despliegue pertenecen al entorno elegido.
+- Durante esta fase Railway integró PostgreSQL, Backend, Worker y Frontend con los proveedores externos. Se aceptaron registro, correo, Turnstile, sesión, recuperación de contraseña y compra de prueba con Stripe; no se procesaron pagos reales. Después de la validación de fase 09, Staging se retiró y se eliminaron su base PostgreSQL y volumen para evitar ese consumo. No es un entorno operativo ni un requisito para Production. La [guía de Railway](architecture/services/RAILWAY.md) conserva los procedimientos de referencia.
+- Durante la validación, `srmictlan.com` apuntaba al Frontend de Staging y no representaba Production. El destino DNS actual no se ha verificado; antes de cualquier corte, confirmar la zona autoritativa y conectar el dominio sólo a servicios productivos aprobados.
 
 ### 09. Validación previa a Producción — completada con excepción de LCP
 
@@ -80,8 +80,10 @@ flowchart LR
 - R2 entrega los medios de Staging mediante su dominio propio con caché y sin indexación; el fondo móvil usa AVIF de aproximadamente 19 KB con alternativas WebP/PNG y conserva el encuadre. La serie de cierre de Lighthouse móvil (tres corridas, Lighthouse 13.6.0, Chrome 158 y perfil móvil con ralentización simulada, sin límite de CPU del contenedor) tiene medianas de 93/100 y LCP de 3.22 s. Aceptamos esta desviación de 0.72 s frente al objetivo de 2.5 s para cerrar la fase; el LCP sigue pendiente de mejora y seguimiento en Production. El tiempo observado en el equipo de medición no sustituye el LCP móvil simulado ni acredita experiencia de usuarios reales. Conservamos la presentación de las imágenes sin ocultar contenido para modificar la puntuación.
 - El respaldo `pg_dump` cifra, transfiere, valida y restaura datos sintéticos en CI. Axe y la revisión manual de teclado en pedidos no encontraron bloqueo de foco. La revisión con lector de pantalla y zoom al 200% queda a cargo del responsable antes de la salida a Production.
 
-### 10. Producción — planeada
+### 10. Producción — en preparación
 
 **Objetivo y resultado esperado:** publicar el catálogo en Production con recursos, base, credenciales y medios independientes, manteniendo `CHECKOUT_ENABLED=false` mientras se define la paquetería. La bandera desactiva agregar a la canasta en la interfaz y bloquea la creación y el reintento de Checkout en Backend. La activación de Stripe live y las ventas quedan para una salida comercial posterior.
 
-**Dependencias y aceptación:** preparar R2, Railway, Resend y la capa pública de Cloudflare; configurar y probar respaldo diario `pg_dump` cifrado, retención, alertas de Healthchecks.io y restauración aislada; comprender las métricas y logs de Railway, medir RTO y ensayar rollback. Completar accesibilidad manual y medir Lighthouse en el dominio final, con seguimiento del LCP de 3.22 s aceptado en Staging. Verificar bloqueo de compras, salud, correo, medios y separación de entornos antes de autorizar tráfico e indexación. El [runbook maestro de Producción](operations/PRODUCTION-RUNBOOK.md) contiene las tareas iniciales y las puertas de salida; la excepción de Staging no acredita automáticamente Production.
+**Dependencias y aceptación:** Staging está retirado; la aceptación técnica de fase 09 sirve como antecedente, pero su excepción de LCP no se transfiere a Production. Mantener Railway Hobby y el límite duro de consumo de $20 USD por ciclo como reserva para tráfico; al alcanzarlo, Railway detiene los servicios. No cambiar a Pro. Usar las cuotas gratuitas de R2, Healthchecks.io, UptimeRobot, Resend, DNS y Turnstile; medir uso combinado antes de activar y no habilitar suscripciones ni cargos de pago automático. Configurar y probar respaldo diario `pg_dump` cifrado, retención, alertas y restauración aislada; revisar métricas y logs, medir RTO y ensayar rollback. Completar accesibilidad manual y medir Lighthouse en el dominio final, con seguimiento del LCP de 3.22 s aceptado en Staging. Verificar bloqueo de compras, salud, correo, medios y separación de entornos antes de autorizar tráfico e indexación. El [runbook maestro de Producción](operations/PRODUCTION-RUNBOOK.md) contiene las tareas iniciales y las puertas de salida.
+
+**Avance actual:** Railway mantiene $0 de uso y el límite duro de $20. El entorno `production` tiene un servicio sin dominio público ni despliegue exitoso; estaba conectado a `develop`, así que su auto deploy quedó desactivado mientras se prepara la promoción a `main`. Healthchecks.io ya tiene configuradas las alertas por correo y se confirmó su entrega; los pings reales y el backup Cron aún dependen de crear los servicios productivos. El runbook registra el detalle y los siguientes pasos.
