@@ -1,6 +1,5 @@
 import { ExternalLink, MessageCircle } from 'lucide-react';
-
-const whatsappUrl = 'https://wa.me/5217299271093';
+import { WHATSAPP_URL } from '../social/whatsapp-link.js';
 
 export default function LandingWhatsAppCta() {
   return (
@@ -16,13 +15,13 @@ export default function LandingWhatsAppCta() {
           <p className="mt-2 max-w-[60ch] text-base leading-6 text-mictlan-sage sm:text-lg">
             Escríbenos por WhatsApp; con gusto te atenderemos lo antes posible.
           </p>
-          <p className="mt-2 text-sm leading-5 text-mictlan-sage-muted">
+          <p className="mt-2 max-w-[60ch] text-base leading-6 text-mictlan-sage sm:text-lg">
             Por el momento, los pedidos se realizan únicamente por WhatsApp.
           </p>
         </div>
         <a
           className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2.5 rounded-full border border-mictlan-teal/45 bg-mictlan-teal-deep/35 px-5 py-3 font-ui text-sm font-semibold tracking-[0.06em] text-mictlan-bone no-underline transition-[background-color,border-color,color] duration-200 hover:border-mictlan-teal hover:bg-mictlan-teal/15 hover:text-mictlan-teal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mictlan-teal motion-reduce:transition-none sm:text-base"
-          href={whatsappUrl}
+          href={WHATSAPP_URL}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Contactar por WhatsApp al +52 1 729 927 1093. Se abre en una pestaña nueva."
