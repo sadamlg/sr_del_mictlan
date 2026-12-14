@@ -74,7 +74,7 @@ El API no incluye tokens en la respuesta de registro o recuperación. Cuando cor
 
 La página del frontend lee el token de la URL y lo envía al API. El API busca el hash, verifica propósito, vencimiento y que no esté consumido, y realiza la confirmación o el cambio de contraseña dentro de una operación transaccional. Un token inválido, vencido o usado se rechaza. En recuperación, la respuesta al pedido de instrucciones es genérica para no revelar si el correo tiene una cuenta; solo se encola correo si existe una cuenta verificada.
 
-`FRONTEND_ORIGIN` define el origen público de ese frontend en cada entorno, sin ruta, query ni fragmento. El Worker lo usa como base para los enlaces anteriores y para la imagen de marca incluida en los correos. El API valida el mismo origen para CORS, el hostname de Turnstile y las URLs de retorno de Stripe Checkout. Debe coincidir con el frontend del entorno: si se deja el valor local en Railway, los enlaces llevarán a `localhost`; si se copia un origen de Staging en Producción, los mensajes dirigirán al entorno equivocado. Valores de referencia:
+`FRONTEND_ORIGIN` define el origen público de ese frontend en cada entorno, sin ruta, query ni fragmento. El Worker lo usa como base para los enlaces y para cargar `/images/brand/senor-del-mictlan-email.jpg`, una imagen estática incluida en el Frontend de producción. Por eso el Worker no necesita `MEDIA_BASE_URL` ni credenciales R2 para mostrar el logotipo. El API valida el mismo origen para CORS, el hostname de Turnstile y las URLs de retorno de Stripe Checkout. Debe coincidir con el frontend del entorno: si se deja el valor local en Railway, los enlaces llevarán a `localhost`; si se copia un origen de Staging en Producción, los mensajes dirigirán al entorno equivocado. Valores de referencia:
 
 | Entorno | Forma de `FRONTEND_ORIGIN` |
 |---|---|
@@ -159,7 +159,7 @@ El Worker usa Resend para notificaciones de Staging. Valida la entrega de cuenta
 
 ### Producción
 
-El mismo flujo se configura en Production con `FRONTEND_ORIGIN=https://<dominio-produccion>`, `EMAIL_TRANSPORT=resend`, una clave separada de Staging, remitentes autorizados en el dominio elegido y API/Worker conectados a la base de Production. La clave vive sólo como secreto del Worker. Los enlaces deben regresar al sitio público y la imagen de marca del correo debe cargar desde un origen accesible.
+El mismo flujo se configura en Production con `FRONTEND_ORIGIN=https://<dominio-produccion>`, `EMAIL_TRANSPORT=resend`, una clave separada de Staging, remitentes autorizados en el dominio elegido y API/Worker conectados a la base de Production. La clave vive sólo como secreto del Worker. Los enlaces y la imagen de marca deben cargar desde el dominio público del Frontend.
 
 Un pedido solo produce confirmación después de que el API acepta el webhook de pago y guarda `PAID`; el PDF se genera en memoria, se adjunta al correo y no se almacena en PostgreSQL. Los mismos reintentos e idempotencia aplican, pero los mensajes se dirigen a destinatarios reales. Hasta que se autorice esa activación, la integración de Producción permanece apagada; una prueba de Staging no sustituye la verificación de variables, claves, DNS, remitentes, destinatarios y límites de Producción.
 
