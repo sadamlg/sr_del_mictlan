@@ -21,7 +21,7 @@ export function escapeHtml(value) {
 export function emailBrandImageUrl(appBaseUrl) {
   if (typeof appBaseUrl !== 'string' || !appBaseUrl) return null;
   try {
-    return new URL('/images/brand/senor-del-mictlan-brand.png', appBaseUrl).toString();
+    return new URL('/images/brand/senor-del-mictlan-email.jpg', appBaseUrl).toString();
   } catch {
     return null;
   }

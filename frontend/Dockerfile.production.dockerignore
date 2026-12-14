@@ -13,4 +13,9 @@ secrets
 *.pfx
 *.log
 public/images/
+!public/images/
+public/images/*
+!public/images/brand/
+public/images/brand/*
+!public/images/brand/senor-del-mictlan-email.jpg
 .generated/

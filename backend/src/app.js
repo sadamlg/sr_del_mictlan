@@ -15,6 +15,7 @@ import { createCheckoutService } from './checkout/checkout-service.js';
 import { createStripeClient } from './checkout/stripe-client.js';
 import { createVisitsHandlers } from './visits/visits-handler.js';
 import { createVisitsRepository } from './visits/visits-repository.js';
+import { createVisitsWriteRateLimit } from './visits/visits-rate-limit.js';
 
 function accountBodyError(error, _request, response, next) {
   response.set('Cache-Control', 'no-store');
@@ -47,6 +48,7 @@ export function createApp({
   app.disable('x-powered-by');
   const catalog = createCatalogRepository(database);
   const visits = createVisitsHandlers(createVisitsRepository(database));
+  const visitsWriteRateLimit = createVisitsWriteRateLimit();
   const configuredOrigin = new URL(environment.FRONTEND_ORIGIN || 'http://localhost:3000');
   if (!['http:', 'https:'].includes(configuredOrigin.protocol)
     || configuredOrigin.username || configuredOrigin.password
@@ -180,7 +182,7 @@ export function createApp({
   app.use('/api/orders', ordersRouter);
 
   app.get('/api/visits', visits.get);
-  app.post('/api/visits', express.json({ limit: '256b' }), visits.post);
+  app.post('/api/visits', visitsWriteRateLimit, express.json({ limit: '256b' }), visits.post);
   app.use('/api/visits', (error, _request, response, next) => {
     response.set('Cache-Control', 'no-store');
     if (error?.type === 'entity.too.large') return response.status(413).json({ error: { code: 'REQUEST_TOO_LARGE' } });
