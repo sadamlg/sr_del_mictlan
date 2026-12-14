@@ -1,6 +1,6 @@
 # Despliegue en Railway: local, staging y producción
 
-Esta guía describe cómo preparamos los servicios de aplicación y base, conectamos sus dependencias y los desplegamos en orden. Usa nombres de variables y referencias de servicio como plantillas; sustituye sus valores según el entorno sin copiar datos de Staging a Production. El repositorio incluye el job Cron `database-backup` descrito en [POSTGRES-BACKUPS.md](POSTGRES-BACKUPS.md); configura un servicio independiente por entorno y demuestra su recuperación antes de respaldar datos reales.
+Esta guía describe cómo configurar servicios de aplicación y base, conectar dependencias y desplegarlos en orden. Staging se retiró después de la fase 09; las secciones y plantillas que lo mencionan son referencia para reconstruir un entorno de prueba, no una instrucción para volver a crearlo ni el estado actual de Production. Usa los nombres de variables y referencias como plantillas, sin copiar valores entre entornos. El servicio Cron `database-backup` ya existe en Production; confirma una restauración aislada con [POSTGRES-BACKUPS.md](POSTGRES-BACKUPS.md) antes de considerar aceptada la recuperación.
 
 Crear servicios, conectar el repositorio, configurar variables, añadir dominios o desplegar son cambios externos y requieren autorización explícita antes de aplicarse. Revisa el comportamiento de autodespliegue al conectar la rama: un push posterior puede iniciar un despliegue sin otra acción manual. En Railway inspecciona y aprueba la vista de cambios staged sólo después de la autorización correspondiente.
 
@@ -11,10 +11,10 @@ Antes de configurar staging, completa el [entorno local](../docker/COMPOSE.md) y
 | Perfil | Recursos | Regla |
 |---|---|---|
 | Local | Compose: frontend, API, PostgreSQL, Worker; Mailpit predeterminado y Resend opcional | Aislado de datos remotos; Resend envía fuera de Compose sólo si se activa expresamente |
-| Staging | PostgreSQL, Backend, Worker y Frontend | Credenciales, bases, dominios y proveedores de prueba propios |
-| Production | PostgreSQL, Backend, Worker y Frontend | Recursos y secretos separados; Checkout deshabilitado hasta la autorización de salida |
+| Staging | Entorno retirado después de la fase 09 | Sus plantillas se conservan como referencia; no crear servicios ni reutilizar credenciales de Staging |
+| Production | PostgreSQL, Backend, Worker, Frontend y `database-backup` | Recursos y secretos independientes; Checkout permanece deshabilitado |
 
-El dominio público de Production no debe apuntar a Staging. Confirma proveedor y zona DNS autoritativa antes de conectar un hostname; consulta [NEUBOX.md](NEUBOX.md).
+Los bloques Raw Editor de esta guía usan placeholders ficticios; algunos describen Staging y no son un volcado de valores actuales. Consulta el [runbook de Producción](../../operations/PRODUCTION-RUNBOOK.md) para el estado confirmado y la lista de variables presentes, sin valores. El dominio público de Production no debe apuntar a Staging. Confirma proveedor y zona DNS autoritativa antes de conectar un hostname; consulta [NEUBOX.md](NEUBOX.md).
 
 ## Por qué existen Dockerfiles de producción
 
@@ -29,7 +29,7 @@ Railway puede importar servicios compatibles desde un archivo Compose, pero no t
 | `postgres` | PostgreSQL de Railway con volumen | Sólo red privada | Plantilla PostgreSQL; respaldos se configuran por separado |
 | `Backend` | `backend/` | Dominio público HTTPS para recibir webhooks de Stripe; las llamadas de `Frontend` usan la red privada | `backend/Dockerfile.production` |
 | `worker` | `backend/` | Sólo red privada | `backend/Dockerfile.production` |
-| `database-backup` | Job Cron efímero `pg_dump` cifrado | Sólo red privada; sin dominio | `backend/Dockerfile.backup.production` |
+| `database-backup` | Servicio Cron persistente en Railway; cada ejecución realiza un `pg_dump` cifrado y termina | Sólo red privada; sin dominio | `backend/Dockerfile.backup.production` |
 | `Frontend` | `frontend/` | Dominio público | `frontend/Dockerfile.production` |
 
 No despliegues Mailpit en Railway: es sólo para desarrollo local.
@@ -38,7 +38,7 @@ No despliegues Mailpit en Railway: es sólo para desarrollo local.
 
 El dominio público hace alcanzables las rutas HTTP de Backend, no sólo el webhook. La API comprueba `Origin` en solicitudes de navegador, pero esa comprobación no autentica clientes que llamen directamente. Mantén las rutas protegidas por sesión/autorización y límites correspondientes; el webhook valida `Stripe-Signature` con `STRIPE_WEBHOOK_SECRET`. La base de datos permanece privada.
 
-### Configuración de referencia de Staging
+### Configuración de referencia para Staging o un entorno nuevo
 
 Usa nombres de servicio estables para que las referencias de Railway sean legibles (`postgres`, `Backend`, `worker`, `Frontend`) o ajusta cada referencia a los nombres elegidos. Mantén PostgreSQL, Backend y Worker en la misma región para reducir latencia y tráfico entre regiones. Elige región y número de réplicas con base en latencia medida, disponibilidad y costo; cambiar la región de una base con volumen requiere plan de migración y respaldo. La cercanía geográfica no garantiza la menor latencia desde todas las redes.
 
@@ -126,7 +126,7 @@ El pre-deploy ejecuta las migraciones existentes antes de arrancar la API. El Do
 
 Esta plantilla muestra la configuración de referencia para Staging, incluidas las referencias a PostgreSQL y Frontend; no es un volcado de valores actuales de una cuenta. `CHECKOUT_ENABLED=true` y `STRIPE_MODE=test` permiten recorridos de compra con credenciales sandbox. En Production, conserva Checkout deshabilitado durante la preparación y usa credenciales separadas. La API refleja el estado en `/api/public-config`; cuando está deshabilitado, la tienda desactiva agregar al carrito y muestra “Próximamente”.
 
-### Plantilla API — Raw Editor
+### Plantilla API de Staging — Raw Editor
 
 ```env
 NODE_ENV=production
@@ -202,7 +202,7 @@ MAIL_FROM="<nombre-visible> <cuentas@<dominio-remitente-verificado>>"
 RESEND_FROM="<nombre-visible> <pedidos@<dominio-remitente-verificado>>"
 ```
 
-`MAIL_FROM` envía confirmación, recuperación y cambios de cuenta; `RESEND_FROM` envía confirmaciones de compra con PDF. Cada valor debe conservar el formato `Nombre visible <dirección@dominio-verificado>` y las comillas exteriores del Raw Editor. Estas direcciones identifican al remitente; no crean buzones para recibir respuestas. En Producción, configura `HEALTHCHECKS_WORKER_PING_URL` con la URL secreta del control del Worker; si falta, el Worker continúa activo, pero no envía latidos a Healthchecks.io. El valor artificial de la plantilla no es una URL operativa. El Worker usa `FRONTEND_ORIGIN` para el logotipo incluido en los correos y no requiere `MEDIA_BASE_URL` ni credenciales R2. No añadas `PORT`, Stripe ni secretos Turnstile al Worker.
+`MAIL_FROM` envía confirmación, recuperación y cambios de cuenta; `RESEND_FROM` envía confirmaciones de compra con PDF. Cada valor debe conservar el formato `Nombre visible <dirección@dominio-verificado>` y las comillas exteriores del Raw Editor. Estas direcciones identifican al remitente; no crean buzones para recibir respuestas. En Producción, configura `HEALTHCHECKS_WORKER_PING_URL` con la URL secreta del control del Worker; si falta, el Worker continúa activo, pero no envía latidos a Healthchecks.io. El valor artificial de la plantilla no es una URL operativa. El candidato de código actual sirve el logotipo desde una imagen estática del Frontend usando `FRONTEND_ORIGIN`; el Worker no requiere `MEDIA_BASE_URL` ni credenciales R2. Esa corrección todavía debe integrarse y desplegarse para resolver el fallo de imagen en el correo de Production. No añadas `PORT`, Stripe ni secretos Turnstile al Worker.
 
 En Railway, el código envía por la API HTTPS de Resend los correos de compra y los de cuenta (registro, confirmación y recuperación de contraseña). Así funciona también en los planes de Railway que bloquean conexiones SMTP salientes. Mailpit y SMTP sólo se usan en Compose para desarrollo local; no configures variables `SMTP_*` en Railway.
 
@@ -226,7 +226,7 @@ RAILWAY_DOCKERFILE_PATH=Dockerfile.backup.production
 DATABASE_URL=postgresql://${{postgres.PGUSER}}:${{postgres.POSTGRES_PASSWORD}}@${{postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/${{postgres.PGDATABASE}}
 BACKUP_ENVIRONMENT=production
 BACKUP_AGE_RECIPIENT=age1EJEMPLO_PUBLICO_NO_VALIDO
-R2_BACKUP_BUCKET=srmictlan-backups-<entorno>
+R2_BACKUP_BUCKET=demo-db-backups-<entorno>
 R2_ACCOUNT_ID=00000000000000000000000000000000
 R2_ENDPOINT_URL=https://00000000000000000000000000000000.r2.cloudflarestorage.com
 R2_REGION=auto
@@ -236,7 +236,7 @@ AWS_EC2_METADATA_DISABLED=true
 HEALTHCHECKS_BACKUP_PING_URL=https://hc-ping.com/00000000-0000-0000-0000-000000000000
 ```
 
-Los valores artificiales identifican la forma de cada dato y no autentican ni cifran una copia. Sustituye el nombre del entorno, crea el bucket/token en Cloudflare y genera `BACKUP_AGE_RECIPIENT` fuera del servicio. `HEALTHCHECKS_BACKUP_PING_URL` es opcional hasta que exista el control de alertas; el ejemplo no es una URL operativa. No agregues un dominio público, acceso público al bucket ni credenciales de medios a este job.
+Los valores artificiales identifican la forma de cada dato y no autentican ni cifran una copia. Sustituye el nombre del entorno, crea el bucket/token en Cloudflare y genera `BACKUP_AGE_RECIPIENT` fuera del servicio. El ejemplo de `HEALTHCHECKS_BACKUP_PING_URL` es ficticio; Production ya tiene un control Healthchecks para el job y debe tener configurada su URL exclusiva en el servicio Cron. No agregues un dominio público, acceso público al bucket ni credenciales de medios a este job.
 
 ## 4. Configurar frontend
 
@@ -251,7 +251,7 @@ En `Frontend`, selecciona el mismo repositorio y configura:
 
 La plantilla usa una referencia privada entre servicios para `INTERNAL_API_URL`. El origen de medios y la site key son valores públicos del entorno que se incorporan al build.
 
-### Plantilla frontend — Raw Editor
+### Plantilla Frontend de Staging — Raw Editor
 
 ```env
 NODE_ENV=production
@@ -279,7 +279,7 @@ Configura `MEDIA_BASE_URL` del frontend y backend, más `STRIPE_MEDIA_BASE_URL` 
 
 El responsable del proyecto crea un widget Turnstile separado para staging y permite sólo el hostname público de `Frontend` de staging. Configura la clave pública en `NEXT_PUBLIC_TURNSTILE_SITE_KEY` del servicio `Frontend` y el secreto en `TURNSTILE_SECRET_KEY` del servicio `Backend`; no copies el secreto a Frontend, Worker, Compose ni al repositorio. La API toma el hostname esperado de `FRONTEND_ORIGIN` y verifica `success`, `hostname` y `action` (`account_register` o `account_login`) cuando las cookies son seguras.
 
-Después de guardar variables, reconstruye y despliega `Backend` y `Frontend`. Desde ambos formularios comprueba un token real válido, uno ausente y uno inválido; los casos ausente/inválido deben detenerse antes de crear cuenta o sesión. Tras un registro válido, confirma que llega el correo de cuenta. Las claves de prueba de Cloudflare son para automatización local: no validan el hostname real de Staging. Consulta [Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) y [test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
+Después de guardar variables, reconstruye y despliega `Backend` y `Frontend`. Desde ambos formularios comprueba un token real válido, uno ausente y uno inválido; los casos ausente/inválido deben detenerse antes de crear cuenta o sesión. Tras un registro válido, confirma que llega el correo de cuenta. Las claves de prueba de Cloudflare son para automatización local: no validan el hostname real de Staging. En Production, `NODE_ENV=production` activa la validación de contexto en Backend, así que no hace falta definir `TURNSTILE_ENFORCE_CONTEXT`; configura el secreto únicamente en Backend y la clave pública en Frontend. Consulta [Siteverify](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) y [test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
 
 ## 5. Preparar catálogo e integraciones de Staging
 
@@ -381,7 +381,7 @@ Railway ofrece límites para el consumo de **cómputo a nivel de workspace**, no
 
 ## 6. Preparar Production
 
-Prepara `Production` después de aceptar Staging y completar los requisitos del plan de lanzamiento. Mantén deshabilitado Checkout con `CHECKOUT_ENABLED=false` (o sin definir) y `STRIPE_MODE=test` durante la preparación. Usa sólo claves `sk_test_…` y no registres un webhook live antes de la autorización de salida. No habilites `CHECKOUT_ENABLED=true`, claves `sk_live_…` ni pagos reales antes de esa autorización.
+Esta sección define el perfil y el procedimiento de Production; los bloques Raw Editor anteriores son plantillas de Staging o ejemplos ficticios y no se deben pegar sin adaptar. Production está desplegada desde el flujo de `develop` con la landing indexable (`ROBOTS_INDEXABLE=true`), `CHECKOUT_ENABLED=false` y `STRIPE_MODE=test`. Conserva Stripe en test y no habilites `CHECKOUT_ENABLED=true`, claves live ni pagos reales hasta que exista una autorización comercial independiente. El [runbook](../../operations/PRODUCTION-RUNBOOK.md) registra el estado operativo; esta guía no copia dominios resueltos ni valores de una cuenta.
 
 | Área | Requisito de Production |
 |---|---|---|
@@ -411,7 +411,7 @@ Haz un primer pago real sólo después de autorizar explícitamente la salida a 
 4. Autoriza el nuevo hostname en el widget Turnstile de Producción. Conserva el proxy y `INTERNAL_API_URL` privados. El destino Stripe continúa usando el dominio público de Backend; sólo actualízalo si éste cambia.
 5. Comprueba registro, login, enlaces de correo, recuperación y retorno de Checkout desde el dominio definitivo. Las sesiones del hostname anterior no se transfieren al nuevo: inicia sesión de nuevo.
 
-Mantén `ROBOTS_INDEXABLE=false` durante la preparación. Cámbiala a `true` sólo al aprobar la salida pública y completar la configuración canónica, `robots.txt`, `sitemap.xml` y metadatos de la fase 10.
+En Production, `ROBOTS_INDEXABLE=true` porque ya se autorizó la indexación de la landing y se comprobaron canonical, `robots.txt`, `sitemap.xml` y metadatos. Staging y los entornos locales conservan `false`; las rutas de cuenta mantienen `noindex` en cualquier entorno. Si se retira Production de los buscadores, cambia explícitamente el valor y verifica las respuestas HTTP efectivas.
 
 ### Respaldos y recuperación
 
