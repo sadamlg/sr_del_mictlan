@@ -159,9 +159,9 @@ El Worker usa Resend para notificaciones de Staging. Valida la entrega de cuenta
 
 ### Producción
 
-El mismo flujo se configura en Production con `FRONTEND_ORIGIN=https://<dominio-produccion>`, `EMAIL_TRANSPORT=resend`, una clave separada de Staging, remitentes autorizados en el dominio elegido y API/Worker conectados a la base de Production. La clave vive sólo como secreto del Worker. Los enlaces y la imagen de marca deben cargar desde el dominio público del Frontend.
+Production usa `EMAIL_TRANSPORT=resend`, una clave exclusiva del Worker, remitentes autorizados en el dominio verificado y API/Worker conectados a la base de Production. La entrega de correo de cuenta se confirmó con un destinatario de control. El logotipo no se mostró en el correo de verificación; el cambio de código que conserva el JPG de marca en la imagen Docker de Production está pendiente de integrar y desplegar. Después del despliegue, vuelve a enviar un correo de control y confirma la imagen cargada desde el dominio público del Frontend. El Worker usa `FRONTEND_ORIGIN` y no necesita `MEDIA_BASE_URL` ni credenciales R2 para este logotipo.
 
-Un pedido solo produce confirmación después de que el API acepta el webhook de pago y guarda `PAID`; el PDF se genera en memoria, se adjunta al correo y no se almacena en PostgreSQL. Los mismos reintentos e idempotencia aplican, pero los mensajes se dirigen a destinatarios reales. Hasta que se autorice esa activación, la integración de Producción permanece apagada; una prueba de Staging no sustituye la verificación de variables, claves, DNS, remitentes, destinatarios y límites de Producción.
+`CHECKOUT_ENABLED=false` y Stripe continúa en modo test, así que Production todavía no genera correos reales de compra ni valida el PDF de compras en ese entorno. Al habilitar ventas en una fase comercial futura, un pedido sólo produce confirmación después de que el API acepta el webhook firmado y guarda `PAID`; el PDF se genera en memoria y se adjunta al correo. Conserva los mismos límites de reintentos e idempotencia; no confundas la entrega de cuenta probada con la validación del flujo de compra.
 
 ### Rendimiento, seguridad y costos
 

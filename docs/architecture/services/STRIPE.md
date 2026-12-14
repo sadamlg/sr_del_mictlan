@@ -48,7 +48,7 @@ El listener local no publica un endpoint del Dashboard. En un entorno remoto, el
 |---|---|---|
 | Local | `STRIPE_MODE=test`, clave `sk_test_…`, `stripe listen` | Listener local hacia API local |
 | Staging | `STRIPE_MODE=test`, claves y webhook sandbox separados | HTTPS del Backend de Staging |
-| Production | Claves live y endpoint webhook propios; Checkout apagado durante preparación | HTTPS del Backend de Production |
+| Production | `STRIPE_MODE=test`; claves y webhook de prueba exclusivos; `CHECKOUT_ENABLED=false`. No hay claves live habilitadas | Backend HTTPS de Production; el webhook test no autoriza pagos reales |
 
 ## Webhook público de Staging
 

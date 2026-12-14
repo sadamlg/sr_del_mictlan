@@ -4,7 +4,7 @@
 
 Nuestro diseño conserva copias lógicas de PostgreSQL fuera del producto de respaldos de Railway, con una cadencia de **una copia cada 24 horas**. Cada archivo se cifra y se almacena en un bucket privado de R2. Restauramos con herramientas estándar de PostgreSQL y credenciales de recuperación custodiadas fuera de Railway y R2.
 
-El job `database-backup` se ejecuta como servicio Cron en Railway, dentro del proyecto y entorno de Production. Los archivos permanecen fuera del producto de respaldos de Railway, aunque la generación de nuevas copias depende de la ejecución del job. Si Railway no está disponible, descargamos las copias ya almacenadas en R2 desde otro entorno con credenciales autorizadas.
+El servicio `database-backup` permanece definido en Railway como Cron dentro del proyecto y entorno de Production; lo que termina al completar es cada ejecución del job, no el servicio Cron. Los archivos permanecen fuera del producto de respaldos de Railway, aunque la generación de nuevas copias depende de la ejecución del job. Si Railway no está disponible, descargamos las copias ya almacenadas en R2 desde otro entorno con credenciales autorizadas.
 
 El repositorio define la imagen en `backend/Dockerfile.backup.production` y la tarea en `backend/scripts/backup-postgres.sh`. La imagen fija PostgreSQL 18.6 (cliente de `pg_dump`/`pg_restore`), age y la AWS CLI oficial 2.41.1. La prueba reproducible `scripts/test-backup-roundtrip.sh` usa un proyecto Docker temporal con PostgreSQL y S3Mock, clave age efímera y un marcador sintético; termina restaurándolo a una base distinta y elimina sus volúmenes. Esta prueba no usa R2 ni datos de Staging.
 
